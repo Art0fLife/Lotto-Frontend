@@ -56,6 +56,7 @@ export default function DashboardPage() {
   const [isLoadingSummary, setIsLoadingSummary] = useState<boolean>(true);
   const [summaryError, setSummaryError] = useState<string>("");
   const [excessAmount, setExcessAmount] = useState<number>(500);
+  
 
   const amountFormatter = useMemo(
     () =>
@@ -159,6 +160,62 @@ export default function DashboardPage() {
   const ticketCount = summary.length;
   const grandTotalAmount = summary.reduce((sum, ticket) => sum + Number(ticket.totalAmount || 0), 0);
   const grandTotalWinner = summary.reduce((sum, ticket) => sum + Number(ticket.totalWinner || 0), 0);
+
+  // functoin to calculate winner amount for each code based on lottoCategoryId and isLimit
+  // categoryId 1,2 * 70, categoryId 3 * 400, categoryId 5 * 80, categoryId 6 * 3, categoryId 7 * 2 but isLimitNumber will reduce winner amount by half
+  const calculateWinnerAmount = (lottoCategoryId: number, amount: number, isLimit: boolean) => {
+    let baseAmount = amount;
+    switch (lottoCategoryId) {
+      case 1:
+      case 2:
+
+        baseAmount = baseAmount * (isLimit ? 50 : 70);
+        break;
+      case 3:
+        baseAmount = baseAmount * (isLimit ? 200 : 400);
+        break;
+      case 5:
+        baseAmount = baseAmount * (isLimit ? 50 : 80);
+        break;
+      case 6:
+        baseAmount = baseAmount * (isLimit ? 1.5 : 3);
+        break;
+      case 7:
+        baseAmount = baseAmount * (isLimit ? 1 : 2);
+        break;
+      default:
+        break;
+    }
+    return baseAmount;
+  }
+
+  // function to calculate seller amount for each code based on lottoCategoryId and isLimit
+  const calculateSellerAmount = (baseAmount: number, totalWinnerAmount: number, excessAmount: number, lottoCategoryId: number, isLimit: boolean) => {
+    let remain  = totalWinnerAmount - excessAmount;
+    console.log("calculateSellerAmount", { baseAmount, totalWinnerAmount, excessAmount, lottoCategoryId, isLimit, remain });
+    switch (lottoCategoryId) {
+      case 1:
+      case 2:
+
+        remain = (baseAmount - remain) / (isLimit ? 50 : 70);
+        break;
+      case 3:
+        remain = (baseAmount - remain) / (isLimit ? 200 : 400);
+        break;
+      case 5:
+        remain = (baseAmount - remain) / (isLimit ? 50 : 80);
+        break;
+      case 6:
+        remain = (baseAmount - remain) / (isLimit ? 1.5 : 3);
+        break;
+      case 7:
+        remain = (baseAmount - remain) / (isLimit ? 1 : 2);
+        break;
+      default:
+        break;
+    }
+    return remain;
+  }
 
   return (
     <div className="space-y-6">
@@ -321,49 +378,44 @@ export default function DashboardPage() {
                                   <th className="px-3 py-2">หมายเลข</th>
                                   {/* <th className="px-3 py-2">เลขอั้น</th> */}
                                   <th className="px-3 py-2">จำนวนเงิน</th>
-                                  {/* <th className="px-3 py-2">จำนวนเงินถูกรางวัล</th> */}
+                                  <th className="px-3 py-2">จำนวนเงินถูกรางวัล</th>
+                                  <th className="px-3 py-2">สถานะ</th>
+                                  <th className="px-3 py-2">เกิน</th>
+                                  <th className="px-3 py-2">ขายออก</th>
                                 </tr>
                               </thead>
                               <tbody>
-                                {category.codes.map((item) => (
-                                  <tr key={`${category.lottoCategoryId}-${item.code}`} className="border-t border-gray-100">
-                                    <td className="px-3 py-2 font-mono text-black-900">{(() => {
-                                      const isLimitText = item.isLimit ? " (เลขอั้น)" : "";
-                                      return item.code + isLimitText;
-                                    })()}</td>
-                                    {/* <td className="px-3 py-2 text-black-700">{item.isLimit ? "ใช่" : "ไม่ใช่"}</td> */}
-                                    <td className="px-3 py-2 text-black-700">{amountFormatter.format(Number(item.amount || 0))}</td>
-                                    {/* <td className="px-3 py-2 text-black-700">{
-                                      // calculate total winner amount for this code lottoCategoryId 1,2 * 70, categoryId 3 * 400, categoryId 5 * 80, categoryId 6 * 3, categoryId 7 * 2 but isLimitNumber will reduce winner amount by half
-                                      (() => {
-                                        let baseAmount = Number(item.amount || 0);
-                                        const rate = item.isLimit ? 0.5 : 1;
-                                        const isLimitText = item.isLimit ? " (เลขอั้น)" : "";
-                                        switch (category.lottoCategoryId) {
-                                          case 1:
-                                          case 2:
-                                            baseAmount = baseAmount * 70 * rate;
-                                            break;
-                                          case 3:
-                                            baseAmount = baseAmount * 400 * rate;
-                                            break;
-                                          case 5:
-                                            baseAmount = baseAmount * 80 * rate;
-                                            break;
-                                          case 6:
-                                            baseAmount = baseAmount * 3 * rate;
-                                            break;
-                                          case 7:
-                                            baseAmount = baseAmount * 2 * rate;
-                                            break;
-                                          default:
-                                            break;
-                                        }
-                                        return amountFormatter.format(baseAmount) + isLimitText;
-                                      })()
-                                    }</td> */}
-                                  </tr>
-                                ))}
+                                {category.codes.map((item) => {
+                                  const isLimitText = item.isLimit ? " (เลขอั้น)" : "";
+                                  const baseAmount = Number(item.amount || 0);
+                                  const totalWinnerAmount = calculateWinnerAmount(category.lottoCategoryId, baseAmount, item.isLimit);
+                                  const isExcess = totalWinnerAmount <= (grandTotalAmount * 0.75);
+                                  const sellerAmount = !isExcess ? calculateSellerAmount(baseAmount,totalWinnerAmount, (grandTotalAmount * 0.75), category.lottoCategoryId, item.isLimit) : 0;
+
+                                  return (
+                                    <tr key={`${category.lottoCategoryId}-${item.code}`} className="border-t border-gray-100">
+                                      <td className="px-3 py-2 font-mono text-black-900">{item.code + isLimitText}</td>
+                                      <td className="px-3 py-2 text-black-700">{amountFormatter.format(baseAmount)}</td>
+                                      <td className="px-3 py-2 text-black-700">{amountFormatter.format(totalWinnerAmount)}</td>
+                                      <td>
+                                        {isExcess ? (
+                                          <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700">ยอดแทงปกติ</span>
+
+                                        ) : (
+                                          <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-700">ยอดแทงเกิน</span>
+                                        )}
+                                      </td>
+                                      <td className="px-3 py-2 text-black-700">{amountFormatter.format(totalWinnerAmount - (grandTotalAmount * 0.75))}</td>
+                                      <td className="px-3 py-2 text-black-700">
+                                        { isExcess ? (
+                                          <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700"></span>
+                                        ) : (
+                                          <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-700">{amountFormatter.format(sellerAmount)}</span>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
                               </tbody>
                             </table>
                           </div>

@@ -38,13 +38,37 @@ export default function AddBetModal({ open, onClose, onSaved }: AddBetModalProps
   const [betType, setBetType] = useState<BetType>(DEFAULT_BET_TYPE);
   const [rows, setRows] = useState<RowInput[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [batchInput1, setBatchInput1] = useState("");
+  const [batchInput2, setBatchInput2] = useState("");
+  const [batchInput3, setBatchInput3] = useState("");
+  const [batch3Input1, setBatch3Input1] = useState("");
+  const [batch3Input2, setBatch3Input2] = useState("");
+  const [batch3Input3, setBatch3Input3] = useState("");
+  const twoDigitInput1Ref = useRef<HTMLInputElement | null>(null);
+  const threeDigitInput1Ref = useRef<HTMLInputElement | null>(null);
   const input1Refs = useRef<Array<HTMLInputElement | null>>([]);
   const pendingFocusIndexRef = useRef<number | null>(null);
+
+  const focusBatchInput1 = (type: "two_digit" | "three_digit") => {
+    setTimeout(() => {
+      if (type === "two_digit") {
+        twoDigitInput1Ref.current?.focus();
+      } else {
+        threeDigitInput1Ref.current?.focus();
+      }
+    }, 0);
+  };
 
   const resetForm = () => {
     setBetType(DEFAULT_BET_TYPE);
     setRows([]);
     setIsSaving(false);
+    setBatchInput1("");
+    setBatchInput2("");
+    setBatchInput3("");
+    setBatch3Input1("");
+    setBatch3Input2("");
+    setBatch3Input3("");
   };
 
   const handleClose = () => {
@@ -97,6 +121,199 @@ export default function AddBetModal({ open, onClose, onSaved }: AddBetModalProps
 
   const removeRow = (index: number) => {
     setRows((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== index)));
+  };
+
+  const addTwoDigitShuffleRows = () => {
+    const rawInput1 = batchInput1.trim();
+    const rawInput2 = batchInput2.trim();
+    const rawInput3 = batchInput3.trim();
+
+    if (!rawInput1) {
+      toast.show("error", "กรุณากรอกหมายเลข 2 หลัก อย่างน้อย 1 ค่า");
+      return;
+    }
+
+    if (!rawInput2 && !rawInput3) {
+      toast.show("error", "กรุณากรอกจำนวนสำหรับบนหรือจำนวนสำหรับล่างอย่างน้อย 1 ช่อง");
+      return;
+    }
+
+    if (rawInput2) {
+      const n = Number(rawInput2);
+      if (!Number.isInteger(n) || n <= 0) {
+        toast.show("error", "จำนวนเงินบนต้องเป็นจำนวนเต็มบวก");
+        return;
+      }
+    }
+
+    if (rawInput3) {
+      const n = Number(rawInput3);
+      if (!Number.isInteger(n) || n <= 0) {
+        toast.show("error", "จำนวนเงินล่างต้องเป็นจำนวนเต็มบวก");
+        return;
+      }
+    }
+
+    const tokens = rawInput1
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+
+    if (tokens.length === 0) {
+      toast.show("error", "กรุณากรอกหมายเลข 2 หลัก อย่างน้อย 1 ค่า");
+      return;
+    }
+
+    if (tokens.some((token) => !/^\d{2}$/.test(token))) {
+      toast.show("error", "หมายเลขต้องเป็นตัวเลข 2 หลัก และคั่นด้วยเครื่องหมาย ,");
+      return;
+    }
+
+    const expanded = tokens.flatMap((token) => {
+      const reversed = `${token[1]}${token[0]}`;
+      return token === reversed ? [token] : [token, reversed];
+    });
+
+    const uniqueExpanded = Array.from(new Set(expanded));
+    const nextRows: RowInput[] = uniqueExpanded.map((token) => ({
+      betType: "two_digit",
+      input1: token,
+      input2: rawInput2,
+      input3: rawInput3,
+    }));
+
+    setRows((prev) => [...prev, ...nextRows]);
+    setBetType("two_digit");
+    setBatchInput1("");
+    setBatchInput2("");
+    setBatchInput3("");
+    focusBatchInput1("two_digit");
+    // toast.show("success", `เพิ่มรายการสำเร็จ ${nextRows.length} แถว`);
+  };
+
+  const addTwoDigitNoShuffleRows = () => {
+    const rawInput1 = batchInput1.trim();
+    const rawInput2 = batchInput2.trim();
+    const rawInput3 = batchInput3.trim();
+
+    if (!rawInput1) {
+      toast.show("error", "กรุณากรอกหมายเลข 2 หลัก อย่างน้อย 1 ค่า");
+      return;
+    }
+
+    if (!rawInput2 && !rawInput3) {
+      toast.show("error", "กรุณากรอกจำนวนสำหรับบนหรือจำนวนสำหรับล่างอย่างน้อย 1 ช่อง");
+      return;
+    }
+
+    if (rawInput2) {
+      const n = Number(rawInput2);
+      if (!Number.isInteger(n) || n <= 0) {
+        toast.show("error", "จำนวนเงินบนต้องเป็นจำนวนเต็มบวก");
+        return;
+      }
+    }
+
+    if (rawInput3) {
+      const n = Number(rawInput3);
+      if (!Number.isInteger(n) || n <= 0) {
+        toast.show("error", "จำนวนเงินล่างต้องเป็นจำนวนเต็มบวก");
+        return;
+      }
+    }
+
+    const tokens = rawInput1
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+
+    if (tokens.length === 0) {
+      toast.show("error", "กรุณากรอกหมายเลข 2 หลัก อย่างน้อย 1 ค่า");
+      return;
+    }
+
+    if (tokens.some((token) => !/^\d{2}$/.test(token))) {
+      toast.show("error", "หมายเลขต้องเป็นตัวเลข 2 หลัก และคั่นด้วยเครื่องหมาย ,");
+      return;
+    }
+
+    const uniqueTokens = Array.from(new Set(tokens));
+    const nextRows: RowInput[] = uniqueTokens.map((token) => ({
+      betType: "two_digit",
+      input1: token,
+      input2: rawInput2,
+      input3: rawInput3,
+    }));
+
+    setRows((prev) => [...prev, ...nextRows]);
+    setBetType("two_digit");
+    setBatchInput1("");
+    setBatchInput2("");
+    setBatchInput3("");
+    focusBatchInput1("two_digit");
+    toast.show("success", `เพิ่มรายการสำเร็จ ${nextRows.length} แถว`);
+  };
+
+  const addThreeDigitShuffleRows = () => {
+    const rawInput1 = batch3Input1.trim();
+    const rawInput2 = batch3Input2.trim();
+    const rawInput3 = batch3Input3.trim();
+
+    if (!rawInput1) {
+      toast.show("error", "กรุณากรอกหมายเลข 3 หลัก อย่างน้อย 1 ค่า");
+      return;
+    }
+
+    if (!rawInput2 && !rawInput3) {
+      toast.show("error", "กรุณากรอกจำนวนสำหรับบนหรือจำนวนสำหรับโต๊ดอย่างน้อย 1 ช่อง");
+      return;
+    }
+
+    if (rawInput2) {
+      const n = Number(rawInput2);
+      if (!Number.isInteger(n) || n <= 0) {
+        toast.show("error", "จำนวนเงินบนต้องเป็นจำนวนเต็มบวก");
+        return;
+      }
+    }
+
+    if (rawInput3) {
+      const n = Number(rawInput3);
+      if (!Number.isInteger(n) || n <= 0) {
+        toast.show("error", "จำนวนเงินโต๊ดต้องเป็นจำนวนเต็มบวก");
+        return;
+      }
+    }
+
+    const tokens = rawInput1
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+
+    if (tokens.length === 0) {
+      toast.show("error", "กรุณากรอกหมายเลข 3 หลัก อย่างน้อย 1 ค่า");
+      return;
+    }
+
+    if (tokens.some((token) => !/^\d{3}$/.test(token))) {
+      toast.show("error", "หมายเลขต้องเป็นตัวเลข 3 หลัก และคั่นด้วยเครื่องหมาย ,");
+      return;
+    }
+
+    const nextRows: RowInput[] = tokens.map((token) => ({
+      betType: "three_digit",
+      input1: token,
+      input2: rawInput2,
+      input3: rawInput3,
+    }));
+
+    setRows((prev) => [...prev, ...nextRows]);
+    setBetType("three_digit");
+    setBatch3Input1("");
+    setBatch3Input2("");
+    setBatch3Input3("");
+    focusBatchInput1("three_digit");
+    toast.show("success", `เพิ่มรายการสำเร็จ ${nextRows.length} แถว`);
   };
 
   const validate = () => {
@@ -177,19 +394,7 @@ export default function AddBetModal({ open, onClose, onSaved }: AddBetModalProps
           </div>
 
           <div className="space-y-4 px-6 py-5">
-            <div className="flex flex-wrap gap-2">
-              {(["two_digit", "three_digit", "running"] as BetType[]).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => onTypeChange(type)}
-                  className={`rounded-lg px-4 py-2 text-sm font-medium border border-gray-300 text-gray-700 hover:bg-brand-50 cursor-pointer
-                    `}
-                >
-                  {TYPE_LABEL[type]}
-                </button>
-              ))}
-            </div>
+
 
             <div className="space-y-3">
               {rows.map((row, index) => (
@@ -236,6 +441,20 @@ export default function AddBetModal({ open, onClose, onSaved }: AddBetModalProps
                         value={row.input2}
                         onChange={(e) => onRowChange(index, "input2", e.target.value)}
                         placeholder="0"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+
+                            const rawValue = e.currentTarget.value.trim();
+                            const amount = Number(rawValue);
+                            if (!rawValue || !Number.isInteger(amount) || amount <= 0) {
+                              toast.show("error", `แถวที่ ${index + 1}: ${INPUT_LABELS[row.betType].input2}ต้องเป็นจำนวนเต็มบวก`);
+                              return;
+                            }
+
+                            addRow(row.betType);
+                          }
+                        }}
                         className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/15"
                       />
                     </div>
@@ -266,6 +485,153 @@ export default function AddBetModal({ open, onClose, onSaved }: AddBetModalProps
                 </div>
               ))}
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              {(["two_digit", "three_digit", "running"] as BetType[]).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => onTypeChange(type)}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium border border-gray-300 text-gray-700 hover:bg-brand-50 cursor-pointer
+                    `}
+                >
+                  {TYPE_LABEL[type]}
+                </button>
+              ))}
+            </div>
+            {/* Add 2 Digit Shuffle Auto*/}
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">เลข 2 หลัก (คั่นด้วย ,)</label>
+                  <input
+                    ref={twoDigitInput1Ref}
+                    value={batchInput1}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.replace(/[^\d,]/g, "");
+                      setBatchInput1(sanitized);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        setBatchInput1((prev) => {
+                          const next = prev.trim();
+                          if (!next) return prev;
+                          return next.endsWith(",") ? next : `${next},`;
+                        });
+                      }
+                    }}
+                    placeholder="เช่น 06,89,77"
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/15"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">จำนวนเงินบน</label>
+                  <input
+                    value={batchInput2}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.replace(/\D/g, "");
+                      setBatchInput2(sanitized);
+                    }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTwoDigitNoShuffleRows(); } }}
+                    placeholder="0"
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/15"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">จำนวนเงินล่าง</label>
+                  <input
+                    value={batchInput3}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.replace(/\D/g, "");
+                      setBatchInput3(sanitized);
+                    }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTwoDigitNoShuffleRows(); } }}
+                    placeholder="0"
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/15"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={addTwoDigitShuffleRows}
+                    className="h-10 flex-1 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"
+                    title="เพิ่มพร้อมกลับเลข"
+                  >
+                    Add (กลับ)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={addTwoDigitNoShuffleRows}
+                    className="h-10 flex-1 rounded-lg border border-brand-500 px-4 text-sm font-medium text-brand-600 hover:bg-brand-50"
+                    title="เพิ่มโดยไม่กลับเลข"
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">เลข 3 หลัก (คั่นด้วย ,)</label>
+                  <input
+                    ref={threeDigitInput1Ref}
+                    value={batch3Input1}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.replace(/[^\d,]/g, "");
+                      setBatch3Input1(sanitized);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        setBatch3Input1((prev) => {
+                          const next = prev.trim();
+                          if (!next) return prev;
+                          return next.endsWith(",") ? next : `${next},`;
+                        });
+                      }
+                    }}
+                    placeholder="เช่น 123,456"
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/15"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">3 ตัวบน</label>
+                  <input
+                    value={batch3Input2}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.replace(/\D/g, "");
+                      setBatch3Input2(sanitized);
+                    }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addThreeDigitShuffleRows(); } }}
+                    placeholder="0"
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/15"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-gray-600">3 ตัวโต๊ด</label>
+                  <input
+                    value={batch3Input3}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.replace(/\D/g, "");
+                      setBatch3Input3(sanitized);
+                    }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addThreeDigitShuffleRows(); } }}
+                    placeholder="0"
+                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/15"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={addThreeDigitShuffleRows}
+                  className="h-10 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
           </div>
 
         </div>
@@ -282,7 +648,7 @@ export default function AddBetModal({ open, onClose, onSaved }: AddBetModalProps
             type="button"
             disabled={rows.length === 0 || isSaving}
             onClick={handleSave}
-            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50"
+            className="rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 disabled:opacity-50"
           >
             {isSaving ? "Saving..." : "Save"}
           </button>
