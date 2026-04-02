@@ -224,7 +224,7 @@ export default function ManageBillsPage() {
                     if (!isEditable) {
                         return (
                             <ActionIconButtons
-                                onView={() => (window.open(`/bills/form?id=${row.original.id}`, "_blank"))}
+                                viewHref={`/bills/form?id=${row.original.id}`}
                             />
                         );
                     }
@@ -232,6 +232,7 @@ export default function ManageBillsPage() {
                     return (
                         <ActionIconButtons
                             onEdit={() => (window.location.href = `/bills/form?id=${row.original.id}`)}
+                            // viewHref={`/bills/form?id=${row.original.id}`}
                             onDelete={() => handleDelete(row.original.id)}
                         />
                     );

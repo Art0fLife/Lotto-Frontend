@@ -2,18 +2,23 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import api, { getOrCreateDeviceId, setAuthTokens, setStoredDeviceId, setStoredUserData } from '@/lib/api';
 import type { FormEvent } from 'react';
 
 export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const storedRememberMe = localStorage.getItem('remember_me');
+    setRememberMe(storedRememberMe !== '0');
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -41,7 +46,7 @@ export default function LoginPage() {
       if (rememberMe) {
         localStorage.setItem('remember_me', '1');
       } else {
-        localStorage.removeItem('remember_me');
+        localStorage.setItem('remember_me', '0');
       }
 
       setAuthTokens(accessToken, refreshToken, rememberMe);

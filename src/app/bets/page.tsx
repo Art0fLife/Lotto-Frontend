@@ -135,7 +135,10 @@ export default function ManageBetsPage() {
   };
 
   useEffect(() => {
-    fetchBets(pagination.page, pagination.limit, filters);
+    if (filters.ticketId) {
+      fetchBets(pagination.page, pagination.limit, filters);
+    }
+    // fetchBets(pagination.page, pagination.limit, filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagination.page, pagination.limit, sorting]);
 

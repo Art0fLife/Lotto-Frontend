@@ -4,6 +4,7 @@ import React from "react";
 
 type ActionIconButtonsProps = {
   onView?: () => void;
+  viewHref?: string;
   onEdit?: () => void;
   onDelete?: () => void;
   size?: "sm" | "md" | "lg";
@@ -12,6 +13,7 @@ type ActionIconButtonsProps = {
 
 export default function ActionIconButtons({
   onView,
+  viewHref,
   onEdit,
   onDelete,
   size = "md",
@@ -27,7 +29,18 @@ export default function ActionIconButtons({
 
   return (
     <div className={className ?? "flex gap-2"}>
-      {onView && (
+      {viewHref ? (
+        <a
+          href={viewHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonClass}
+          title="View"
+          aria-label="View"
+        >
+          <EyeIcon />
+        </a>
+      ) : onView ? (
         <button
           type="button"
           onClick={onView}
@@ -37,7 +50,7 @@ export default function ActionIconButtons({
         >
           <EyeIcon />
         </button>
-      )}
+      ) : null}
 
       {onEdit && (
         <button
